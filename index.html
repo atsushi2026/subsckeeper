@@ -1,777 +1,805 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SubscKeeper - サブスク管理・固定費見える化アプリ</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter & Noto Sans JP -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- FontAwesome for crisp icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'Noto Sans JP', 'sans-serif'],
-                    },
-                    colors: {
-                        brand: {
-                            50: '#eef2ff',
-                            100: '#e0e7ff',
-                            500: '#6366f1',
-                            600: '#4f46e5',
-                            700: '#4338ca',
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-    <style>
-        /* カスタムスクロールバーとスムーズなトランジション */
-        body {
-            background-color: #f8fafc;
-            color: #0f172a;
-        }
-        .card-hover {
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .card-hover:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SubscKeeper - サブスク・固定費管理</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --text: #18202c;
+      --muted: #5c687a;
+      --border: #e1e6ee;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --warning-bg: #fef3c7;
+      --warning-text: #92400e;
+      --success-bg: #dcfce7;
+      --success-text: #166534;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+
+    .container {
+      max-width: 920px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .brand h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .user-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .user-email {
+      font-size: 0.85rem;
+      color: var(--muted);
+      background: var(--surface);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    button {
+      cursor: pointer;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #f8fafc;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+
+    /* ログインカード */
+    .auth-box {
+      max-width: 420px;
+      margin: 48px auto;
+    }
+
+    .auth-box h2 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+    }
+
+    .auth-box p.desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .field {
+      margin-bottom: 14px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .auth-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .msg-error {
+      color: var(--danger);
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    .msg-info {
+      color: var(--success-text);
+      background: var(--success-bg);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      margin-bottom: 12px;
+    }
+
+    /* サマリー */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+    }
+
+    .stat-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    /* コントロールバー */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* リスト */
+    .sub-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .sub-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface);
+    }
+
+    .sub-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sub-name {
+      font-weight: 700;
+      font-size: 1rem;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .badge-warn {
+      background: var(--warning-bg);
+      color: var(--warning-text);
+    }
+
+    .badge-cat {
+      background: #eff6ff;
+      color: var(--primary);
+    }
+
+    .sub-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .sub-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .price-box {
+      text-align: right;
+    }
+
+    .price-main {
+      font-weight: 800;
+      font-size: 1.05rem;
+    }
+
+    .price-sub {
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* モーダル */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .modal h2 {
+      font-size: 1.15rem;
+      margin-bottom: 14px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
 </head>
-<body class="antialiased min-h-screen flex flex-col">
+<body>
+  <div class="container">
+    <!-- ログイン画面 -->
+    <div id="authSection" class="card auth-box">
+      <div class="brand" style="margin-bottom: 12px;">
+        <h1>SubscKeeper</h1>
+        <p>クラウド同期対応 サブスク・固定費管理</p>
+      </div>
+      <h2>ログイン / 新規登録</h2>
+      <p class="desc">メールアドレスとパスワードでログインすると、スマホやPC間でデータをクラウド保存できます。</p>
 
-    <!-- トースト通知エリア (alert()の代替) -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+      <div id="authError" class="msg-error hidden"></div>
+      <div id="authInfo" class="msg-info hidden"></div>
 
-    <!-- ヘッダーナビゲーション -->
-    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-sm">
-                    <i class="fa-solid fa-layer-group text-lg"></i>
-                </div>
-                <div>
-                    <div class="flex items-center gap-2">
-                        <span class="font-bold text-lg tracking-tight text-slate-900">SubscKeeper</span>
-                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
-                            Proプラン体験版
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-500 hidden sm:block">固定費の見える化・解約忘れ防止</p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 sm:gap-3">
-                <button onclick="resetToSampleData()" class="px-3 py-2 text-xs sm:text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition flex items-center gap-1.5" title="サンプルデータに戻す">
-                    <i class="fa-solid fa-rotate-right"></i>
-                    <span class="hidden md:inline">サンプル復元</span>
-                </button>
-                <button onclick="openModal()" class="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>サブスク追加</span>
-                </button>
-            </div>
+      <form id="authForm">
+        <div class="field">
+          <label for="emailInput">メールアドレス</label>
+          <input id="emailInput" type="email" required placeholder="you@example.com" autocomplete="email" />
         </div>
-    </header>
-
-    <!-- メインコンテンツ -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
-
-        <!-- サマリーKPIカード（4カラム） -->
-        <section aria-label="支出サマリー" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- 月額合計 -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-sm font-medium text-slate-500">月額換算 合計</span>
-                    <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                        <i class="fa-solid fa-yen-sign"></i>
-                    </div>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <span class="text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-monthly">¥0</span>
-                    <span class="text-xs text-slate-400">/ 月</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-2 flex items-center gap-1">
-                    <span class="inline-block w-2 h-2 rounded-full bg-indigo-500"></span>
-                    年額プランも月割りで自動計算
-                </p>
-            </div>
-
-            <!-- 年額換算 -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-sm font-medium text-slate-500">年間支出 予測</span>
-                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
-                        <i class="fa-solid fa-chart-line"></i>
-                    </div>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <span class="text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-annual">¥0</span>
-                    <span class="text-xs text-slate-400">/ 年</span>
-                </div>
-                <p class="text-xs text-emerald-600 font-medium mt-2" id="kpi-savings-hint">
-                    見直し対象を解約すると年間 ¥0 節約
-                </p>
-            </div>
-
-            <!-- 契約中サービス数 -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-sm font-medium text-slate-500">契約中サービス</span>
-                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                        <i class="fa-solid fa-check-double"></i>
-                    </div>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <span class="text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-count">0</span>
-                    <span class="text-sm font-medium text-slate-500">件</span>
-                </div>
-                <p class="text-xs text-slate-500 mt-2" id="kpi-review-count">
-                    うち見直し推奨: 0件
-                </p>
-            </div>
-
-            <!-- 更新間近（7日以内） -->
-            <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm card-hover">
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-sm font-medium text-slate-500">7日以内の更新</span>
-                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
-                        <i class="fa-solid fa-bell"></i>
-                    </div>
-                </div>
-                <div class="flex items-baseline gap-1">
-                    <span class="text-2xl sm:text-3xl font-bold text-slate-900" id="kpi-upcoming-count">0</span>
-                    <span class="text-sm font-medium text-slate-500">件</span>
-                </div>
-                <p class="text-xs text-amber-600 font-medium mt-2" id="kpi-upcoming-amount">
-                    直近の請求予定: ¥0
-                </p>
-            </div>
-        </section>
-
-        <!-- カテゴリ別内訳 & アラートパネル -->
-        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <!-- カテゴリ別支出内訳 (2カラム幅) -->
-            <div class="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm">
-                <div class="flex items-center justify-between mb-4">
-                    <div>
-                        <h2 class="text-base font-bold text-slate-900">カテゴリ別 月額バランス</h2>
-                        <p class="text-xs text-slate-500">どの領域に固定費が集中しているか把握できます</p>
-                    </div>
-                </div>
-                <div id="category-breakdown" class="space-y-4">
-                    <!-- JSで動的に描画 -->
-                </div>
-            </div>
-
-            <!-- 節約インサイト・解約候補パネル (1カラム幅) -->
-            <div class="bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl p-6 text-white shadow-sm flex flex-col justify-between">
-                <div>
-                    <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-medium mb-4">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i>
-                        <span>固定費最適化レポート</span>
-                    </div>
-                    <h2 class="text-lg font-bold mb-2">見直し推奨のサブスク</h2>
-                    <p class="text-xs text-slate-300 leading-relaxed mb-4">
-                        満足度（活用度）が星2以下のサービスを自動抽出しています。解約するだけで大きな固定費削減になります。
-                    </p>
-                    <div id="review-suggestions-list" class="space-y-2.5 max-h-48 overflow-y-auto pr-1">
-                        <!-- JSで動的に描画 -->
-                    </div>
-                </div>
-                <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs">
-                    <span class="text-slate-300">年間削減ポテンシャル</span>
-                    <span class="text-lg font-bold text-emerald-400" id="panel-potential-savings">¥0 / 年</span>
-                </div>
-            </div>
-        </section>
-
-        <!-- サブスク一覧セクション -->
-        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-            <!-- フィルター・ソートツールバー -->
-            <div class="p-4 sm:p-6 border-b border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                    <h2 class="text-base sm:text-lg font-bold text-slate-900">契約サービス一覧</h2>
-                    <p class="text-xs text-slate-500">クリックして詳細の編集・満足度の更新・解約管理ができます</p>
-                </div>
-
-                <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-                    <!-- カテゴリフィルター -->
-                    <select id="filter-category" onchange="renderApp()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="ALL">すべてのカテゴリ</option>
-                        <option value="動画・音楽">🎬 動画・音楽</option>
-                        <option value="仕事・AIツール">💻 仕事・AIツール</option>
-                        <option value="学習・読書">📚 学習・読書</option>
-                        <option value="生活・その他">🏠 生活・その他</option>
-                    </select>
-
-                    <!-- ステータスフィルター -->
-                    <select id="filter-status" onchange="renderApp()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="ALL">すべて表示</option>
-                        <option value="UPCOMING">🔔 更新間近（7日以内）</option>
-                        <option value="REVIEW">⚠️ 見直し推奨（満足度★2以下）</option>
-                    </select>
-
-                    <!-- ソート -->
-                    <select id="sort-by" onchange="renderApp()" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <option value="DATE_ASC">次回更新日が近い順</option>
-                        <option value="PRICE_DESC">月額換算が高い順</option>
-                        <option value="RATING_ASC">満足度が低い順</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- リスト表示エリア -->
-            <div id="subscription-list" class="divide-y divide-slate-100">
-                <!-- JSで動的に描画 -->
-            </div>
-        </section>
-
-    </main>
-
-    <!-- フッター -->
-    <footer class="bg-white border-t border-slate-200 mt-12 py-6">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-            <p>© 2026 SubscKeeper - すべてのデータはブラウザ内に安全に自動保存されます。</p>
-            <button onclick="clearAllData()" class="text-rose-500 hover:text-rose-600 font-medium underline">
-                すべてのデータを削除して空にする
-            </button>
+        <div class="field">
+          <label for="passwordInput">パスワード（6文字以上）</label>
+          <input id="passwordInput" type="password" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
         </div>
-    </footer>
-
-    <!-- 追加・編集モーダル -->
-    <div id="sub-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 transform transition-all">
-            <div class="flex items-center justify-between mb-5">
-                <h3 id="modal-title" class="text-lg font-bold text-slate-900">サブスクを追加</h3>
-                <button onclick="closeModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <form id="sub-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
-                <input type="hidden" id="sub-id">
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">サービス名 <span class="text-rose-500">*</span></label>
-                    <input type="text" id="sub-name" required placeholder="例: Netflix, ChatGPT Plus" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">料金 (円) <span class="text-rose-500">*</span></label>
-                        <input type="number" id="sub-price" required min="0" step="1" placeholder="1490" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">支払いサイクル</label>
-                        <select id="sub-cycle" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="monthly">月額払い</option>
-                            <option value="yearly">年額払い</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">カテゴリ</label>
-                        <select id="sub-category" class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="動画・音楽">動画・音楽</option>
-                            <option value="仕事・AIツール">仕事・AIツール</option>
-                            <option value="学習・読書">学習・読書</option>
-                            <option value="生活・その他">生活・その他</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">次回更新日 <span class="text-rose-500">*</span></label>
-                        <input type="date" id="sub-date" required class="w-full px-3.5 py-2.5 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">活用度・満足度（★2以下で見直し推奨に自動設定）</label>
-                    <div class="flex items-center gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-                        <select id="sub-rating" class="w-full bg-transparent text-sm font-medium text-slate-800 focus:outline-none">
-                            <option value="5">★★★★★ (5) 毎日使っている・必須</option>
-                            <option value="4">★★★★☆ (4) よく使っている・満足</option>
-                            <option value="3">★★★☆☆ (3) 普通・たまに使う</option>
-                            <option value="2">★★☆☆☆ (2) あまり使っていない（見直し推奨）</option>
-                            <option value="1">★☆☆☆☆ (1) ほぼ未使用・解約候補（見直し推奨）</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="pt-3 flex items-center justify-end gap-2">
-                    <button type="button" onclick="closeModal()" class="px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
-                        キャンセル
-                    </button>
-                    <button type="submit" class="px-5 py-2.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition">
-                        保存する
-                    </button>
-                </div>
-            </form>
+        <div class="auth-actions">
+          <button id="loginBtn" type="submit" class="btn-primary">ログイン</button>
+          <button id="signupBtn" type="button" class="btn-secondary">この内容で新規登録</button>
         </div>
+      </form>
     </div>
 
-    <script>
-        // --- 状態管理と定数 ---
-        const STORAGE_KEY = 'subsckeeper_data_v1';
-        let subscriptions = [];
+    <!-- メインアプリ画面 -->
+    <div id="appSection" class="hidden">
+      <header>
+        <div class="brand">
+          <h1>SubscKeeper</h1>
+          <p>更新忘れ防止＆固定費の見える化</p>
+        </div>
+        <div class="user-bar">
+          <span id="userEmailLabel" class="user-email"></span>
+          <button id="openAddBtn" class="btn-primary">＋ サブスク追加</button>
+          <button id="logoutBtn" class="btn-secondary btn-sm">ログアウト</button>
+        </div>
+      </header>
 
-        // カテゴリごとのカラーとアイコン設定
-        const CATEGORY_CONFIG = {
-            '動画・音楽': { color: 'bg-rose-500', badgeBg: 'bg-rose-50 text-rose-700 border-rose-100', icon: 'fa-play' },
-            '仕事・AIツール': { color: 'bg-indigo-500', badgeBg: 'bg-indigo-50 text-indigo-700 border-indigo-100', icon: 'fa-laptop-code' },
-            '学習・読書': { color: 'bg-amber-500', badgeBg: 'bg-amber-50 text-amber-700 border-amber-100', icon: 'fa-book-open' },
-            '生活・その他': { color: 'bg-emerald-500', badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-100', icon: 'fa-house' }
-        };
+      <div id="appError" class="msg-error hidden"></div>
 
-        // 今日を基準とした相対日付を生成するヘルパー (YYYY-MM-DD)
-        function getRelativeDate(daysFromToday) {
-            const d = new Date();
-            d.setDate(d.getDate() + daysFromToday);
-            const year = d.getFullYear();
-            const month = String(d.getMonth() + 1).padStart(2, '0');
-            const day = String(d.getDate()).padStart(2, '0');
-            return `${year}-${month}-${day}`;
-        }
+      <div class="summary-grid">
+        <div class="card">
+          <div class="stat-label">月額換算 合計</div>
+          <div id="monthlyTotal" class="stat-value">¥0</div>
+          <div id="itemCountSub" class="stat-sub">登録 0件</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">年間支出 予測</div>
+          <div id="yearlyTotal" class="stat-value">¥0</div>
+          <div class="stat-sub">月額換算 × 12ヶ月</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">見直し推奨（満足度1〜2）</div>
+          <div id="reviewSavings" class="stat-value">年間 ¥0</div>
+          <div id="reviewCountSub" class="stat-sub">対象 0件</div>
+        </div>
+      </div>
 
-        // 初期サンプルデータ（リアルな日本のサブスク構成）
-        function getInitialSampleData() {
-            return [
-                { id: '1', name: 'ChatGPT Plus', price: 3000, cycle: 'monthly', nextDate: getRelativeDate(3), category: '仕事・AIツール', rating: 5 },
-                { id: '2', name: 'Netflix (スタンダード)', price: 1490, cycle: 'monthly', nextDate: getRelativeDate(12), category: '動画・音楽', rating: 4 },
-                { id: '3', name: 'Amazon Prime (年額)', price: 5900, cycle: 'yearly', nextDate: getRelativeDate(45), category: '生活・その他', rating: 5 },
-                { id: '4', name: 'Spotify Premium', price: 980, cycle: 'monthly', nextDate: getRelativeDate(5), category: '動画・音楽', rating: 4 },
-                { id: '5', name: '24時間フィットネスジム', price: 7678, cycle: 'monthly', nextDate: getRelativeDate(18), category: '生活・その他', rating: 2 },
-                { id: '6', name: 'Adobe Creative Cloud', price: 7780, cycle: 'monthly', nextDate: getRelativeDate(2), category: '仕事・AIツール', rating: 3 },
-                { id: '7', name: '雑誌読み放題サービス', price: 550, cycle: 'monthly', nextDate: getRelativeDate(22), category: '学習・読書', rating: 1 }
-            ];
-        }
+      <div class="toolbar">
+        <div class="filters">
+          <select id="filterCategory">
+            <option value="all">すべてのカテゴリ</option>
+            <option value="動画・音楽">動画・音楽</option>
+            <option value="AI・仕事ツール">AI・仕事ツール</option>
+            <option value="生活・買い物">生活・買い物</option>
+            <option value="学習・健康">学習・健康</option>
+            <option value="その他">その他</option>
+          </select>
+          <select id="sortBy">
+            <option value="next_date_asc">次回更新日が近い順</option>
+            <option value="price_desc">月額換算が高い順</option>
+            <option value="rating_asc">満足度が低い順</option>
+          </select>
+        </div>
+        <button id="refreshBtn" class="btn-secondary btn-sm">再読み込み</button>
+      </div>
 
-        // --- 初期化処理 ---
-        function initApp() {
-            const saved = localStorage.getItem(STORAGE_KEY);
-            if (saved) {
-                try {
-                    subscriptions = JSON.parse(saved);
-                } catch (e) {
-                    subscriptions = getInitialSampleData();
-                }
-            } else {
-                subscriptions = getInitialSampleData();
-                saveData();
-            }
-            renderApp();
-        }
+      <div id="subList" class="sub-list"></div>
+    </div>
+  </div>
 
-        function saveData() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(subscriptions));
-        }
+  <!-- 追加・編集モーダル -->
+  <div id="modalBackdrop" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal">
+      <h2 id="modalTitle">サブスクを追加</h2>
+      <form id="subForm">
+        <input type="hidden" id="subId" />
+        <div class="field">
+          <label for="subName">サービス名</label>
+          <input id="subName" type="text" required placeholder="例：Netflix" />
+        </div>
+        <div class="field">
+          <label for="subPrice">金額（円）</label>
+          <input id="subPrice" type="number" min="0" step="1" required placeholder="例：1490" />
+        </div>
+        <div class="field">
+          <label for="subCycle">支払いサイクル</label>
+          <select id="subCycle">
+            <option value="monthly">月額</option>
+            <option value="yearly">年額</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="subCategory">カテゴリ</label>
+          <select id="subCategory">
+            <option value="動画・音楽">動画・音楽</option>
+            <option value="AI・仕事ツール">AI・仕事ツール</option>
+            <option value="生活・買い物">生活・買い物</option>
+            <option value="学習・健康">学習・健康</option>
+            <option value="その他">その他</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="subNextDate">次回更新日</label>
+          <input id="subNextDate" type="date" required />
+        </div>
+        <div class="field">
+          <label for="subRating">満足度・活用度（1: ほぼ使っていない 〜 5: 毎日使う）</label>
+          <select id="subRating">
+            <option value="5">5 - とても満足・毎日利用</option>
+            <option value="4">4 - 満足・よく利用</option>
+            <option value="3" selected>3 - 普通・たまに利用</option>
+            <option value="2">2 - あまり使っていない</option>
+            <option value="1">1 - 解約候補</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" id="cancelModalBtn" class="btn-secondary">キャンセル</button>
+          <button type="submit" id="saveSubBtn" class="btn-primary">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-        // --- 日数・金額計算ヘルパー ---
-        function getMonthlyPrice(sub) {
-            return sub.cycle === 'yearly' ? Math.round(sub.price / 12) : sub.price;
-        }
+  <script>
+    // 1. Supabaseの Project URL と anon / publishable key を設定してください
+    const SUPABASE_URL = 'https://qqyvmoslxohkxkxhggpw.supabase.co/rest/v1/';
+    const SUPABASE_ANON_KEY = 'sb_publishable_cnuNOrPIIbi3G8XWKukrvg_ggo2fI79';
 
-        function getAnnualPrice(sub) {
-            return sub.cycle === 'yearly' ? sub.price : sub.price * 12;
-        }
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        function getDaysUntil(dateStr) {
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const target = new Date(dateStr);
-            target.setHours(0, 0, 0, 0);
-            const diffTime = target - today;
-            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        }
+    let currentUser = null;
+    let subscriptions = [];
 
-        function formatCurrency(num) {
-            return '¥' + num.toLocaleString('ja-JP');
-        }
+    const authSection = document.getElementById('authSection');
+    const appSection = document.getElementById('appSection');
+    const authForm = document.getElementById('authForm');
+    const emailInput = document.getElementById('emailInput');
+    const passwordInput = document.getElementById('passwordInput');
+    const signupBtn = document.getElementById('signupBtn');
+    const authError = document.getElementById('authError');
+    const authInfo = document.getElementById('authInfo');
+    const appError = document.getElementById('appError');
+    const userEmailLabel = document.getElementById('userEmailLabel');
+    const logoutBtn = document.getElementById('logoutBtn');
+    const refreshBtn = document.getElementById('refreshBtn');
 
-        // --- メイン描画ロジック ---
-        function renderApp() {
-            renderKPIs();
-            renderCategoryBreakdown();
-            renderReviewPanel();
-            renderSubscriptionList();
-        }
+    const subListEl = document.getElementById('subList');
+    const filterCategoryEl = document.getElementById('filterCategory');
+    const sortByEl = document.getElementById('sortBy');
 
-        // 1. サマリーKPIの描画
-        function renderKPIs() {
-            let totalMonthly = 0;
-            let totalAnnual = 0;
-            let upcomingCount = 0;
-            let upcomingAmount = 0;
-            let reviewCount = 0;
-            let potentialAnnualSavings = 0;
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const modalTitle = document.getElementById('modalTitle');
+    const subForm = document.getElementById('subForm');
+    const openAddBtn = document.getElementById('openAddBtn');
+    const cancelModalBtn = document.getElementById('cancelModalBtn');
 
-            subscriptions.forEach(sub => {
-                const mPrice = getMonthlyPrice(sub);
-                const aPrice = getAnnualPrice(sub);
-                totalMonthly += mPrice;
-                totalAnnual += aPrice;
+    function formatYen(num) {
+      return '¥' + Math.round(num).toLocaleString('ja-JP');
+    }
 
-                const days = getDaysUntil(sub.nextDate);
-                if (days >= 0 && days <= 7) {
-                    upcomingCount++;
-                    upcomingAmount += sub.price;
-                }
+    function toMonthlyPrice(item) {
+      return item.cycle === 'yearly' ? item.price / 12 : item.price;
+    }
 
-                if (sub.rating <= 2) {
-                    reviewCount++;
-                    potentialAnnualSavings += aPrice;
-                }
-            });
+    function daysUntil(dateStr) {
+      if (!dateStr) return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+    }
 
-            document.getElementById('kpi-monthly').textContent = formatCurrency(totalMonthly);
-            document.getElementById('kpi-annual').textContent = formatCurrency(totalAnnual);
-            document.getElementById('kpi-count').textContent = subscriptions.length;
-            document.getElementById('kpi-review-count').textContent = `うち見直し推奨: ${reviewCount}件`;
-            document.getElementById('kpi-upcoming-count').textContent = upcomingCount;
-            document.getElementById('kpi-upcoming-amount').textContent = `直近7日の請求予定: ${formatCurrency(upcomingAmount)}`;
-            document.getElementById('kpi-savings-hint').textContent = `見直し対象を解約すると年間 ${formatCurrency(potentialAnnualSavings)} 節約`;
-            document.getElementById('panel-potential-savings').textContent = `${formatCurrency(potentialAnnualSavings)} / 年`;
-        }
+    function showAuthError(msg) {
+      authInfo.classList.add('hidden');
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
 
-        // 2. カテゴリ別プログレスバーの描画
-        function renderCategoryBreakdown() {
-            const container = document.getElementById('category-breakdown');
-            const totalMonthly = subscriptions.reduce((sum, s) => sum + getMonthlyPrice(s), 0);
+    function showAuthInfo(msg) {
+      authError.classList.add('hidden');
+      authInfo.textContent = msg;
+      authInfo.classList.remove('hidden');
+    }
 
-            const categoryTotals = {
-                '動画・音楽': 0,
-                '仕事・AIツール': 0,
-                '学習・読書': 0,
-                '生活・その他': 0
-            };
+    function clearAuthMessages() {
+      authError.classList.add('hidden');
+      authInfo.classList.add('hidden');
+    }
 
-            subscriptions.forEach(sub => {
-                if (categoryTotals[sub.category] !== undefined) {
-                    categoryTotals[sub.category] += getMonthlyPrice(sub);
-                } else {
-                    categoryTotals['生活・その他'] += getMonthlyPrice(sub);
-                }
-            });
+    function showAppError(msg) {
+      appError.textContent = msg;
+      appError.classList.remove('hidden');
+    }
 
-            container.innerHTML = Object.entries(categoryTotals).map(([cat, amount]) => {
-                const percent = totalMonthly > 0 ? Math.round((amount / totalMonthly) * 100) : 0;
-                const cfg = CATEGORY_CONFIG[cat] || CATEGORY_CONFIG['生活・その他'];
+    function clearAppError() {
+      appError.classList.add('hidden');
+    }
 
-                return `
-                    <div>
-                        <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
-                            <span class="font-medium text-slate-700 flex items-center gap-2">
-                                <span class="w-2.5 h-2.5 rounded-full ${cfg.color}"></span>
-                                ${cat}
-                            </span>
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-slate-900">${formatCurrency(amount)}</span>
-                                <span class="text-slate-400 text-xs w-9 text-right">${percent}%</span>
-                            </div>
-                        </div>
-                        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-                            <div class="${cfg.color} h-2.5 rounded-full transition-all duration-500" style="width: ${percent}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+    // 認証状態の変更を監視
+    supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+      currentUser = session?.user ?? null;
+      if (currentUser) {
+        authSection.classList.add('hidden');
+        appSection.classList.remove('hidden');
+        userEmailLabel.textContent = currentUser.email;
+        await fetchSubscriptions();
+      } else {
+        appSection.classList.add('hidden');
+        authSection.classList.remove('hidden');
+        subscriptions = [];
+      }
+    });
 
-        // 3. 見直し推奨インサイトパネルの描画
-        function renderReviewPanel() {
-            const container = document.getElementById('review-suggestions-list');
-            const reviewTargets = subscriptions.filter(s => s.rating <= 2);
+    // ログイン
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearAuthMessages();
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email: emailInput.value.trim(),
+        password: passwordInput.value
+      });
+      if (error) showAuthError('ログインに失敗しました: ' + error.message);
+    });
 
-            if (reviewTargets.length === 0) {
-                container.innerHTML = `
-                    <div class="bg-white/5 rounded-xl p-3 text-xs text-slate-300 flex items-center gap-2">
-                        <i class="fa-solid fa-circle-check text-emerald-400"></i>
-                        <span>現在、満足度の低い無駄なサブスクはありません！</span>
-                    </div>
-                `;
-                return;
-            }
+    // 新規登録
+    signupBtn.addEventListener('click', async () => {
+      clearAuthMessages();
+      const email = emailInput.value.trim();
+      const password = passwordInput.value;
+      if (!email || password.length < 6) {
+        showAuthError('メールアドレスと6文字以上のパスワードを入力してください。');
+        return;
+      }
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        showAuthError('新規登録に失敗しました: ' + error.message);
+        return;
+      }
+      if (!data.session) {
+        showAuthInfo('確認メールを送信しました。メール内のリンクを確認してからログインしてください。');
+      }
+    });
 
-            container.innerHTML = reviewTargets.map(sub => `
-                <div class="bg-white/10 hover:bg-white/15 transition rounded-xl p-3 flex items-center justify-between gap-2">
-                    <div class="min-w-0">
-                        <div class="font-semibold text-sm truncate">${escapeHtml(sub.name)}</div>
-                        <div class="text-xs text-amber-300">満足度: ${'★'.repeat(sub.rating)}${'☆'.repeat(5 - sub.rating)}</div>
-                    </div>
-                    <div class="text-right shrink-0">
-                        <div class="text-xs font-bold text-emerald-300">-${formatCurrency(getAnnualPrice(sub))}/年</div>
-                        <button onclick="deleteSubscription('${sub.id}')" class="text-[11px] text-rose-300 hover:text-rose-200 underline mt-0.5">
-                            解約済みにする
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-        }
+    // ログアウト
+    logoutBtn.addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+    });
 
-        // 4. サブスク一覧リストの描画（フィルター・ソート適用）
-        function renderSubscriptionList() {
-            const container = document.getElementById('subscription-list');
-            const catFilter = document.getElementById('filter-category').value;
-            const statusFilter = document.getElementById('filter-status').value;
-            const sortBy = document.getElementById('sort-by').value;
+    refreshBtn.addEventListener('click', fetchSubscriptions);
+    filterCategoryEl.addEventListener('change', renderAll);
+    sortByEl.addEventListener('change', renderAll);
 
-            let filtered = subscriptions.filter(sub => {
-                if (catFilter !== 'ALL' && sub.category !== catFilter) return false;
-                if (statusFilter === 'UPCOMING') {
-                    const days = getDaysUntil(sub.nextDate);
-                    if (days < 0 || days > 7) return false;
-                }
-                if (statusFilter === 'REVIEW' && sub.rating > 2) return false;
-                return true;
-            });
+    // クラウドからサブスク一覧を取得
+    async function fetchSubscriptions() {
+      clearAppError();
+      const { data, error } = await supabaseClient
+        .from('subscriptions')
+        .select('*')
+        .order('next_date', { ascending: true });
 
-            // ソート処理
-            filtered.sort((a, b) => {
-                if (sortBy === 'DATE_ASC') {
-                    return new Date(a.nextDate) - new Date(b.nextDate);
-                } else if (sortBy === 'PRICE_DESC') {
-                    return getMonthlyPrice(b) - getMonthlyPrice(a);
-                } else if (sortBy === 'RATING_ASC') {
-                    return a.rating - b.rating;
-                }
-                return 0;
-            });
+      if (error) {
+        showAppError('データの取得に失敗しました: ' + error.message);
+        return;
+      }
+      subscriptions = data || [];
+      renderAll();
+    }
 
-            if (filtered.length === 0) {
-                container.innerHTML = `
-                    <div class="p-12 text-center">
-                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                            <i class="fa-solid fa-folder-open text-xl"></i>
-                        </div>
-                        <p class="text-sm font-medium text-slate-700">該当するサブスクリプションがありません</p>
-                        <p class="text-xs text-slate-500 mt-1">フィルター条件を変更するか、新しいサブスクを追加してください。</p>
-                    </div>
-                `;
-                return;
-            }
+    function renderAll() {
+      renderSummary();
+      renderList();
+    }
 
-            container.innerHTML = filtered.map(sub => {
-                const days = getDaysUntil(sub.nextDate);
-                const isUpcoming = days >= 0 && days <= 7;
-                const isOverdue = days < 0;
-                const isReview = sub.rating <= 2;
-                const cfg = CATEGORY_CONFIG[sub.category] || CATEGORY_CONFIG['生活・その他'];
-                const monthlyEq = getMonthlyPrice(sub);
+    function renderSummary() {
+      const monthlySum = subscriptions.reduce((acc, item) => acc + toMonthlyPrice(item), 0);
+      const yearlySum = monthlySum * 12;
 
-                // 更新日ラベルの生成
-                let dateText = `${sub.nextDate} 更新`;
-                if (days === 0) dateText = '本日更新！';
-                else if (days > 0 && days <= 7) dateText = `あと${days}日で更新 (${sub.nextDate})`;
-                else if (isOverdue) dateText = `更新日経過 (${sub.nextDate})`;
+      const reviewTargets = subscriptions.filter((item) => Number(item.rating) <= 2);
+      const yearlySavings = reviewTargets.reduce((acc, item) => acc + toMonthlyPrice(item) * 12, 0);
 
-                return `
-                    <div class="p-4 sm:px-6 hover:bg-slate-50/80 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                        <!-- 左側：アイコン・サービス名・バッジ -->
-                        <div class="flex items-start sm:items-center gap-3.5 min-w-0">
-                            <div class="w-11 h-11 rounded-xl ${cfg.badgeBg} border flex items-center justify-center shrink-0 text-base">
-                                <i class="fa-solid ${cfg.icon}"></i>
-                            </div>
-                            <div class="min-w-0 flex-1">
-                                <div class="flex flex-wrap items-center gap-2">
-                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base truncate">${escapeHtml(sub.name)}</h3>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium border ${cfg.badgeBg}">
-                                        ${sub.category}
-                                    </span>
-                                    ${isUpcoming ? `
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-amber-100 text-amber-800">
-                                            <i class="fa-solid fa-clock text-[10px]"></i> 更新間近
-                                        </span>
-                                    ` : ''}
-                                    ${isReview ? `
-                                        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-rose-100 text-rose-700">
-                                            <i class="fa-solid fa-triangle-exclamation text-[10px]"></i> 見直し推奨
-                                        </span>
-                                    ` : ''}
-                                </div>
+      document.getElementById('monthlyTotal').textContent = formatYen(monthlySum);
+      document.getElementById('itemCountSub').textContent = `登録 ${subscriptions.length}件`;
+      document.getElementById('yearlyTotal').textContent = formatYen(yearlySum);
+      document.getElementById('reviewSavings').textContent = `年間 ${formatYen(yearlySavings)}`;
+      document.getElementById('reviewCountSub').textContent = `対象 ${reviewTargets.length}件`;
+    }
 
-                                <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-500">
-                                    <span class="${isUpcoming ? 'text-amber-600 font-semibold' : ''}">
-                                        <i class="fa-regular fa-calendar mr-1"></i>${dateText}
-                                    </span>
-                                    <span title="活用度・満足度">
-                                        満足度: <span class="text-amber-400 tracking-tighter">${'★'.repeat(sub.rating)}</span><span class="text-slate-300 tracking-tighter">${'★'.repeat(5 - sub.rating)}</span>
-                                    </span>
-                                </div>
-                            </div>
-                        </div>
+    function renderList() {
+      const selectedCat = filterCategoryEl.value;
+      const sortVal = sortByEl.value;
 
-                        <!-- 右側：金額・アクションボタン -->
-                        <div class="flex items-center justify-between sm:justify-end gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
-                            <div class="text-left sm:text-right">
-                                <div class="font-bold text-slate-900 text-base sm:text-lg">
-                                    ${formatCurrency(sub.price)}
-                                    <span class="text-xs font-normal text-slate-500">/ ${sub.cycle === 'yearly' ? '年' : '月'}</span>
-                                </div>
-                                ${sub.cycle === 'yearly' ? `
-                                    <div class="text-[11px] text-indigo-600 font-medium">月額換算: ${formatCurrency(monthlyEq)}/月</div>
-                                ` : `
-                                    <div class="text-[11px] text-slate-400">年額換算: ${formatCurrency(sub.price * 12)}/年</div>
-                                `}
-                            </div>
+      let rows = subscriptions.filter((item) =>
+        selectedCat === 'all' ? true : item.category === selectedCat
+      );
 
-                            <div class="flex items-center gap-1.5">
-                                <button onclick="openModal('${sub.id}')" class="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="編集">
-                                    <i class="fa-solid fa-pen-to-square"></i>
-                                </button>
-                                <button onclick="deleteSubscription('${sub.id}')" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="解約・削除">
-                                    <i class="fa-solid fa-trash-can"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
+      rows.sort((a, b) => {
+        if (sortVal === 'price_desc') return toMonthlyPrice(b) - toMonthlyPrice(a);
+        if (sortVal === 'rating_asc') return Number(a.rating) - Number(b.rating);
+        return (a.next_date || '9999-12-31').localeCompare(b.next_date || '9999-12-31');
+      });
 
-        // --- モーダル制御とCRUD操作 ---
-        function openModal(id = null) {
-            const modal = document.getElementById('sub-modal');
-            const title = document.getElementById('modal-title');
-            const form = document.getElementById('sub-form');
-            form.reset();
+      if (rows.length === 0) {
+        subListEl.innerHTML = '<div class="card empty">表示できるサブスクがありません。「＋ サブスク追加」から登録してみましょう。</div>';
+        return;
+      }
 
-            if (id) {
-                const sub = subscriptions.find(s => s.id === id);
-                if (!sub) return;
-                title.textContent = 'サブスクを編集';
-                document.getElementById('sub-id').value = sub.id;
-                document.getElementById('sub-name').value = sub.name;
-                document.getElementById('sub-price').value = sub.price;
-                document.getElementById('sub-cycle').value = sub.cycle;
-                document.getElementById('sub-category').value = sub.category;
-                document.getElementById('sub-date').value = sub.nextDate;
-                document.getElementById('sub-rating').value = sub.rating;
-            } else {
-                title.textContent = 'サブスクを追加';
-                document.getElementById('sub-id').value = '';
-                document.getElementById('sub-date').value = getRelativeDate(30);
-                document.getElementById('sub-rating').value = '4';
-            }
+      subListEl.innerHTML = rows.map((item) => {
+        const diff = daysUntil(item.next_date);
+        const soonBadge = diff !== null && diff >= 0 && diff <= 7
+          ? `<span class="badge badge-warn">あと${diff}日で更新</span>`
+          : '';
+        const monthlyEq = Math.round(toMonthlyPrice(item));
+        const cycleLabel = item.cycle === 'yearly' ? `年額 ${formatYen(item.price)}` : '月額払い';
 
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
+        return `
+          <div class="sub-item">
+            <div>
+              <div class="sub-title-row">
+                <span class="sub-name">${escapeHtml(item.name)}</span>
+                <span class="badge badge-cat">${escapeHtml(item.category || 'その他')}</span>
+                ${soonBadge}
+              </div>
+              <div class="sub-meta">
+                次回更新: ${item.next_date || '未設定'} ／ 満足度: ${item.rating}/5 ／ ${cycleLabel}
+              </div>
+            </div>
+            <div class="sub-right">
+              <div class="price-box">
+                <div class="price-main">${formatYen(monthlyEq)}<span style="font-size:0.78rem;font-weight:500;">/月</span></div>
+                <div class="price-sub">年間 ${formatYen(monthlyEq * 12)}</div>
+              </div>
+              <div class="actions">
+                <button class="btn-secondary btn-sm" onclick="openEditModal('${item.id}')">編集</button>
+                <button class="btn-danger" onclick="deleteSub('${item.id}')">削除</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
 
-        function closeModal() {
-            const modal = document.getElementById('sub-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
 
-        function handleFormSubmit(e) {
-            e.preventDefault();
-            const id = document.getElementById('sub-id').value;
-            const name = document.getElementById('sub-name').value.trim();
-            const price = parseInt(document.getElementById('sub-price').value, 10);
-            const cycle = document.getElementById('sub-cycle').value;
-            const category = document.getElementById('sub-category').value;
-            const nextDate = document.getElementById('sub-date').value;
-            const rating = parseInt(document.getElementById('sub-rating').value, 10);
+    // モーダル操作
+    openAddBtn.addEventListener('click', () => {
+      modalTitle.textContent = 'サブスクを追加';
+      document.getElementById('subId').value = '';
+      subForm.reset();
+      document.getElementById('subCycle').value = 'monthly';
+      document.getElementById('subCategory').value = '動画・音楽';
+      document.getElementById('subRating').value = '3';
+      modalBackdrop.classList.add('open');
+    });
 
-            if (!name || isNaN(price)) return;
+    window.openEditModal = function(id) {
+      const target = subscriptions.find((s) => s.id === id);
+      if (!target) return;
+      modalTitle.textContent = 'サブスクを編集';
+      document.getElementById('subId').value = target.id;
+      document.getElementById('subName').value = target.name;
+      document.getElementById('subPrice').value = target.price;
+      document.getElementById('subCycle').value = target.cycle;
+      document.getElementById('subCategory').value = target.category || 'その他';
+      document.getElementById('subNextDate').value = target.next_date || '';
+      document.getElementById('subRating').value = target.rating || 3;
+      modalBackdrop.classList.add('open');
+    };
 
-            if (id) {
-                // 更新
-                const idx = subscriptions.findIndex(s => s.id === id);
-                if (idx !== -1) {
-                    subscriptions[idx] = { id, name, price, cycle, category, nextDate, rating };
-                    showToast(`「${name}」を更新しました`);
-                }
-            } else {
-                // 新規追加
-                const newSub = {
-                    id: Date.now().toString(),
-                    name,
-                    price,
-                    cycle,
-                    category,
-                    nextDate,
-                    rating
-                };
-                subscriptions.push(newSub);
-                showToast(`「${name}」を追加しました`);
-            }
+    cancelModalBtn.addEventListener('click', () => {
+      modalBackdrop.classList.remove('open');
+    });
 
-            saveData();
-            renderApp();
-            closeModal();
-        }
+    modalBackdrop.addEventListener('click', (e) => {
+      if (e.target === modalBackdrop) modalBackdrop.classList.remove('open');
+    });
 
-        function deleteSubscription(id) {
-            const target = subscriptions.find(s => s.id === id);
-            if (!target) return;
-            subscriptions = subscriptions.filter(s => s.id !== id);
-            saveData();
-            renderApp();
-            showToast(`「${target.name}」をリストから削除しました`);
-        }
+    // 保存（新規追加または更新）
+    subForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!currentUser) return;
+      clearAppError();
 
-        function resetToSampleData() {
-            subscriptions = getInitialSampleData();
-            saveData();
-            renderApp();
-            showToast('サンプルデータを復元しました');
-        }
+      const id = document.getElementById('subId').value;
+      const payload = {
+        user_id: currentUser.id,
+        name: document.getElementById('subName').value.trim(),
+        price: parseInt(document.getElementById('subPrice').value, 10),
+        cycle: document.getElementById('subCycle').value,
+        category: document.getElementById('subCategory').value,
+        next_date: document.getElementById('subNextDate').value,
+        rating: parseInt(document.getElementById('subRating').value, 10)
+      };
 
-        function clearAllData() {
-            subscriptions = [];
-            saveData();
-            renderApp();
-            showToast('すべてのデータをクリアしました');
-        }
+      const res = id
+        ? await supabaseClient.from('subscriptions').update(payload).eq('id', id)
+        : await supabaseClient.from('subscriptions').insert([payload]);
 
-        // トースト通知表示
-        function showToast(message) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = 'bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg flex items-center gap-2 transition-all duration-300 opacity-0 translate-y-2';
-            toast.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i><span>${escapeHtml(message)}</span>`;
-            container.appendChild(toast);
+      if (res.error) {
+        showAppError('保存に失敗しました: ' + res.error.message);
+        return;
+      }
 
-            requestAnimationFrame(() => {
-                toast.classList.remove('opacity-0', 'translate-y-2');
-            });
+      modalBackdrop.classList.remove('open');
+      await fetchSubscriptions();
+    });
 
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // XSS対策エスケープ
-        function escapeHtml(str) {
-            return str.replace(/[&<>"']/g, match => ({
-                '&': '&amp;',
-                '<': '&lt;',
-                '>': '&gt;',
-                '"': '&quot;',
-                "'": '&#39;'
-            }[match]));
-        }
-
-        // モーダル外クリックで閉じる
-        document.getElementById('sub-modal').addEventListener('click', function(e) {
-            if (e.target === this) closeModal();
-        });
-
-        // 起動
-        window.addEventListener('DOMContentLoaded', initApp);
-    </script>
+    // 削除
+    window.deleteSub = async function(id) {
+      if (!confirm('このサブスクを削除しますか？')) return;
+      clearAppError();
+      const { error } = await supabaseClient.from('subscriptions').delete().eq('id', id);
+      if (error) {
+        showAppError('削除に失敗しました: ' + error.message);
+        return;
+      }
+      await fetchSubscriptions();
+    };
+  </script>
 </body>
 </html>
